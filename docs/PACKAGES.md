@@ -54,6 +54,9 @@ object-of-arrays.
 - The filter is implemented by `tagok()` in `CORE_JQ_DEFS`, which reads
   `TAG_FILTER_ACTIVE` and `SELECTED_TAGS` from the environment — **inactive by
   default**, so flag-driven and CI runs are unchanged.
+- `--exclude anki,bolt-launcher` drops the named packages (`name` in `packages.json`)
+  from every tier and from `verify.sh`, whatever their priority or category. It is
+  implemented by `excluded` in `CORE_JQ_DEFS`, which `envok()` applies.
 - The dedicated custom-install steps (tailscale, claude-code, docker) gate on
   `pkg_selected` so they honor the selection too. The server profile keeps the filter
   inactive, so they install as before there.

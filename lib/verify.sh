@@ -14,6 +14,12 @@ verify_parse_args() {
       --optional) INCLUDE_OPTIONAL=true ;;
       --work)     INCLUDE_WORK=true ;;
       --personal) INCLUDE_PERSONAL=true ;;
+      --exclude)
+        if [[ -z "${2:-}" || "${2:-}" == -* ]]; then
+          printf 'ERROR: --exclude requires a comma-separated list of package names.\n' >&2
+          exit 1
+        fi
+        EXCLUDED_NAMES="$(core_csv_to_json "$2")"; shift ;;
       --all)      INCLUDE_OPTIONAL=true; INCLUDE_WORK=true; INCLUDE_PERSONAL=true; INCLUDE_NONE=true ;;
       --distro|--platform)
         if [[ -z "${2:-}" || "${2:-}" == -* ]]; then

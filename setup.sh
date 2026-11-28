@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Unified setup entrypoint (docs/UNIFICATION.md, issue #36).
 # Usage: bash setup.sh [--optional] [--work] [--personal] [--base] [--tags <csv>]
-#                      [--dry-run] [--platform <macos|ubuntu|arch|server>]
+#                      [--exclude <csv>] [--dry-run] [--platform <macos|ubuntu|arch|server>]
 #                      [--profile <desktop|server>]
 #   --optional       also install low-priority optional packages
 #   --work           also install work-only packages
@@ -9,6 +9,8 @@
 #   --base           install only the base essentials (no category packages)
 #   --tags <csv>     install base + only the named categories, e.g.
 #                    --tags development,terminal  (categories are packages.json tags)
+#   --exclude <csv>  skip the named packages (packages.json names), e.g.
+#                    --exclude anki,bolt-launcher
 #   --dotfiles       deploy only the shared dotfiles (~/.zshrc, ~/.tmux.conf,
 #                    ~/.zsh_plugins.txt, ~/.p10k.zsh); installs no packages.
 #                    Ignores all selection flags; combine with --dry-run to preview.

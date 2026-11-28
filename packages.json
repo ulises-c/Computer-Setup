@@ -477,7 +477,7 @@
     "tags": ["ai-coding"],
     "package_manager": { "macos": "brew-cask", "ubuntu": "custom", "arch": "yay" },
     "macos_name": "claude",
-    "arch_name": "claude-desktop-bin",
+    "arch_name": "claude-desktop",
     "priority": "medium",
     "optional": false,
     "install_command": "curl -fsSL https://pkg.claude-desktop-debian.dev/KEY.gpg | sudo gpg --dearmor -o /usr/share/keyrings/claude-desktop.gpg && echo 'deb [signed-by=/usr/share/keyrings/claude-desktop.gpg arch=amd64,arm64] https://pkg.claude-desktop-debian.dev stable main' | sudo tee /etc/apt/sources.list.d/claude-desktop.list && sudo apt update && sudo apt install -y claude-desktop",

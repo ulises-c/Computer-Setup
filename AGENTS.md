@@ -14,7 +14,7 @@ Claude-Code-only notes on top; keep cross-agent guidance here, not there.
 ## Entrypoints
 
 - `setup.sh` — installs everything for the detected platform.
-  Flags: `--optional --work --personal --base --tags <csv> --dotfiles --dry-run --platform <macos|ubuntu|arch|server> --profile <desktop|server>`.
+  Flags: `--optional --work --personal --base --tags <csv> --exclude <csv> --dotfiles --dry-run --platform <macos|ubuntu|arch|server> --profile <desktop|server>`.
   The server platform is never auto-detected (`--profile server` or `--platform server` required).
   `--base` installs only the high-priority base set; `--tags development,terminal`
   installs base + those `packages.json` tag categories; a bare TTY run with no
@@ -25,7 +25,7 @@ Claude-Code-only notes on top; keep cross-agent guidance here, not there.
   so it ignores every selection flag. `deploy_dotfiles()` in `lib/core.sh` is the
   single owner of that set and is what both `platform_main`s call.
 - `verify.sh` — read-only health check mirroring `setup.sh`'s selection logic.
-  Flags: `--optional --work --personal --all --platform <macos|ubuntu|arch|server>`
+  Flags: `--optional --work --personal --all --exclude <csv> --platform <macos|ubuntu|arch|server>`
   (no `--dry-run`). The server profile additionally checks NUT configuration and
   services. Unknown flags warn and are ignored, they don't abort.
 

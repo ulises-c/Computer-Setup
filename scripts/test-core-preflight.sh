@@ -59,7 +59,8 @@ SUDO_LOG="$WORK/sudo.log"
 export SUDO_LOG
 write_stub sudo \
   'printf "%s\n" "$*" >> "$SUDO_LOG"' \
-  'if [[ "${1:-}" == "-v" && "${SUDO_VALIDATE_FAIL:-false}" == true ]]; then exit 1; fi'
+  'if [[ "${1:-}" == "-v" && "${SUDO_VALIDATE_FAIL:-false}" == true ]]; then exit 1; fi' \
+  'if [[ "${1:-}" == "-n" && "${SUDO_NEEDS_PASSWORD:-false}" == true ]]; then exit 1; fi'
 write_stub sleep 'exit 1'
 PATH="$STUBS:$PATH"
 
@@ -77,19 +78,29 @@ keepalive_pid="$!"
 wait "$keepalive_pid" 2>/dev/null || true
 sudo_calls=()
 while IFS= read -r call; do sudo_calls+=("$call"); done < "$SUDO_LOG"
-[[ "${#sudo_calls[@]}" == 2 ]] || fail "expected two sudo calls, found ${#sudo_calls[@]}"
-[[ "${sudo_calls[0]}" == '-v' ]] || fail 'sudo validation was not the first call'
-[[ "${sudo_calls[1]}" == '-n true' ]] || fail 'sudo keepalive did not use non-interactive refresh'
+[[ "${sudo_calls[*]}" == '-n true -n true' ]] \
+  || fail "passwordless sudo was asked to validate: ${sudo_calls[*]}"
+
+export SUDO_NEEDS_PASSWORD=true
+: > "$SUDO_LOG"
+core_prime_sudo >/dev/null
+keepalive_pid="$!"
+wait "$keepalive_pid" 2>/dev/null || true
+sudo_calls=()
+while IFS= read -r call; do sudo_calls+=("$call"); done < "$SUDO_LOG"
+[[ "${#sudo_calls[@]}" == 3 ]] || fail "expected three sudo calls, found ${#sudo_calls[@]}"
+[[ "${sudo_calls[1]}" == '-v' ]] || fail 'sudo validation did not follow the non-interactive probe'
+[[ "${sudo_calls[2]}" == '-n true' ]] || fail 'sudo keepalive did not use non-interactive refresh'
 
 : > "$SUDO_LOG"
 export SUDO_VALIDATE_FAIL=true
 if core_prime_sudo >/dev/null 2>&1; then
   fail 'failed sudo validation did not abort the preflight'
 fi
-unset SUDO_VALIDATE_FAIL
+unset SUDO_VALIDATE_FAIL SUDO_NEEDS_PASSWORD
 sudo_calls=()
 while IFS= read -r call; do sudo_calls+=("$call"); done < "$SUDO_LOG"
-[[ "${#sudo_calls[@]}" == 1 && "${sudo_calls[0]}" == '-v' ]] \
+[[ "${sudo_calls[*]}" == '-n true -v' ]] \
   || fail 'failed sudo validation started the keepalive'
 
 printf 'core preflight tests passed.\n'

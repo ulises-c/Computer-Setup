@@ -31,7 +31,8 @@ DOTFILES_ONLY=false
 SELECTION_EXPLICIT=false
 TAG_FILTER_ACTIVE=false
 SELECTED_TAGS="[]"
-export TAG_FILTER_ACTIVE SELECTED_TAGS
+EXCLUDED_NAMES="[]"
+export TAG_FILTER_ACTIVE SELECTED_TAGS EXCLUDED_NAMES
 
 core_parse_args() {
   while [[ $# -gt 0 ]]; do
@@ -51,6 +52,12 @@ core_parse_args() {
         [[ "$SELECTED_TAGS" == "[]" ]] && \
           printf 'WARNING: --tags resolved to no categories — installing base only.\n' >&2
         TAG_FILTER_ACTIVE=true; SELECTION_EXPLICIT=true; shift ;;
+      --exclude)
+        if [[ -z "${2:-}" || "${2:-}" == -* ]]; then
+          printf 'ERROR: --exclude requires a comma-separated list of package names.\n' >&2
+          exit 1
+        fi
+        EXCLUDED_NAMES="$(core_csv_to_json "$2")"; shift ;;
       --dry-run)  DRY_RUN=true ;;
       --dotfiles) DOTFILES_ONLY=true ;;
       --distro|--platform)
@@ -243,7 +250,7 @@ core_prime_sudo() {
     return 0
   fi
   printf '==> Caching sudo credentials (you may be prompted once)...\n'
-  if ! sudo -v; then
+  if ! sudo -n true 2>/dev/null && ! sudo -v; then
     printf 'error: sudo authentication is required for this setup.\n' >&2
     printf '       Run it from an interactive terminal, or authenticate first with: sudo -v\n' >&2
     return 1
@@ -296,23 +303,27 @@ configure_npm_cooldown() {
 configure_pnpm() {
   local age_minutes=$((NPM_MIN_RELEASE_AGE * 24 * 60))
   if [[ "$DRY_RUN" == true ]]; then
-    printf '  [dry-run] corepack enable && corepack prepare pnpm@latest --activate\n'
+    printf '  [dry-run] corepack enable && corepack prepare pnpm@latest --activate (npm install -g pnpm without corepack)\n'
     printf '  [dry-run] pnpm config set minimumReleaseAge %s --location=global\n' "$age_minutes"
     return 0
   fi
-  if ! command -v corepack &>/dev/null; then
-    printf '  ⚠ corepack not found (needs Node ≥16) — skipping pnpm setup\n'
+  # Node 25+ no longer bundles corepack; npm installs pnpm there.
+  if command -v corepack &>/dev/null; then
+    corepack enable
+    corepack prepare pnpm@latest --activate
+  elif command -v npm &>/dev/null; then
+    npm install -g pnpm
+  else
+    printf '  ⚠ neither corepack nor npm found — skipping pnpm setup\n'
     return 0
   fi
-  corepack enable
-  corepack prepare pnpm@latest --activate
   export PNPM_HOME="$HOME/.local/share/pnpm"
   export PATH="$PNPM_HOME/bin:$PATH"
   if command -v pnpm &>/dev/null; then
     pnpm config set minimumReleaseAge "$age_minutes" --location=global
     printf '  ✓ pnpm enabled, minimumReleaseAge=%s min (%s-day cooldown)\n' "$age_minutes" "$NPM_MIN_RELEASE_AGE"
   else
-    printf '  ⚠ pnpm not on PATH after corepack — skipped cooldown config\n'
+    printf '  ⚠ pnpm not on PATH after install — skipped cooldown config\n'
   fi
 }
 
@@ -323,7 +334,9 @@ CORE_JQ_DEFS='
 def prfor($plat): (.priority | if type == "object" then .[$plat] else . end);
 def optfor($plat): (.optional | if type == "object" then .[$plat] else . end);
 def envfor($plat): (.environment | if type == "object" then .[$plat] else . end);
+def excluded: (.name as $n | (env.EXCLUDED_NAMES // "[]" | fromjson) | index($n)) != null;
 def envok($plat; $w; $p):
+  (excluded | not) and
   (envfor($plat) as $e |
     ($e == null) or
     (($w == "true") and ($e | index("work"))) or

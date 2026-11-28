@@ -63,6 +63,13 @@ platform_pyenv_build_deps() {
   for _dep in "${_pyenv_deps[@]}"; do
     pacman -T "$_dep" >/dev/null 2>&1 || _pyenv_need+=("$_dep")
   done
+  # Python 3.12 does not compile against OpenSSL 4; build it against the
+  # openssl-3 compat package, which installs under its own prefix.
+  if ! pacman -T 'openssl<4' >/dev/null 2>&1; then
+    pacman -T openssl-3 >/dev/null 2>&1 || _pyenv_need+=(openssl-3)
+    export CPPFLAGS="-I/usr/include/openssl-3 ${CPPFLAGS:-}"
+    export LDFLAGS="-L/usr/lib/openssl-3 -Wl,-rpath,/usr/lib/openssl-3 ${LDFLAGS:-}"
+  fi
   if [[ ${#_pyenv_need[@]} -gt 0 ]]; then
     sudo pacman -S --needed --noconfirm "${_pyenv_need[@]}"
   else
